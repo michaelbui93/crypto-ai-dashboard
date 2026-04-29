@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crypto AI Dashboard</title>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --bg: #ede4d4;
+        --paper: rgba(250, 244, 232, 0.86);
+        --paper-strong: #f8f0e0;
+        --ink: #1f2937;
+        --muted: #5b6470;
+        --line: rgba(57, 68, 82, 0.14);
+        --teal: #0f766e;
+        --amber: #b45309;
+        --slate: #334155;
+        --shadow: 0 24px 60px rgba(90, 64, 27, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top left, rgba(15, 118, 110, 0.12), transparent 30%),
+          radial-gradient(circle at top right, rgba(180, 83, 9, 0.12), transparent 28%),
+          linear-gradient(180deg, #efe6d7 0%, #e8decd 100%);
+        font-family: "IBM Plex Sans", sans-serif;
+      }
+
+      .grain {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.08;
+        background-image:
+          linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+        background-size: 4px 4px, 4px 4px;
+        mix-blend-mode: multiply;
+      }
+
+      .page {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 32px 18px 72px;
+      }
+
+      .hero {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, rgba(248, 240, 224, 0.96), rgba(242, 232, 214, 0.82));
+        border: 1px solid var(--line);
+        border-radius: 30px;
+        box-shadow: var(--shadow);
+        padding: 34px 26px 28px;
+      }
+
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: auto -120px -120px auto;
+        width: 280px;
+        height: 280px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(15, 118, 110, 0.18), transparent 65%);
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        color: var(--teal);
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      h1, h2 {
+        font-family: "Cormorant Garamond", serif;
+        letter-spacing: -0.02em;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(46px, 8vw, 84px);
+        line-height: 0.95;
+        max-width: 780px;
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1.5fr 0.9fr;
+        gap: 24px;
+        align-items: end;
+        margin-top: 18px;
+      }
+
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+        max-width: 760px;
+        font-size: 17px;
+        line-height: 1.7;
+      }
+
+      .hero-note {
+        border-left: 3px solid var(--amber);
+        padding-left: 18px;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 14px;
+        margin: 26px 0 36px;
+      }
+
+      .metric-card, .section, .chart-card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(14px);
+      }
+
+      .metric-card {
+        border-radius: 20px;
+        padding: 18px;
+      }
+
+      .metric-label {
+        margin: 0 0 6px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .metric-value {
+        margin: 0;
+        font-size: 30px;
+        font-family: "Cormorant Garamond", serif;
+      }
+
+      .metric-note {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .story-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 18px;
+        margin-bottom: 22px;
+      }
+
+      .section {
+        border-radius: 24px;
+        padding: 24px;
+      }
+
+      .section h2 {
+        margin: 0 0 12px;
+        font-size: 42px;
+      }
+
+      .section p, .section li {
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.7;
+      }
+
+      .section ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+
+      .criteria-list {
+        margin: 16px 0 0;
+        padding-left: 18px;
+      }
+
+      .criteria-list li {
+        margin-bottom: 4px;
+      }
+
+      .score-example {
+        margin-top: 16px !important;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+      }
+
+      .charts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        margin: 18px 0 22px;
+      }
+
+      .chart-card {
+        border-radius: 24px;
+        padding: 16px;
+      }
+
+      .chart-title {
+        margin: 4px 0 14px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .legend-meta {
+        margin: 0 0 8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .legend-stack {
+        margin: 0 0 14px;
+      }
+
+      .legend-items {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--ink);
+        font-size: 16px;
+      }
+
+      .legend-swatch {
+        width: 18px;
+        height: 18px;
+        display: inline-block;
+        border-radius: 0;
+      }
+
+      .legend-swatch.infrastructure {
+        background: #0f766e;
+      }
+
+      .legend-swatch.models {
+        background: #b45309;
+      }
+
+      .legend-swatch.applications {
+        background: #334155;
+      }
+
+      .chart-title h3 {
+        margin: 0;
+        font-size: 22px;
+        font-family: "Cormorant Garamond", serif;
+      }
+
+      .subhead-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .tooltip-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .info-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(31, 41, 55, 0.25);
+        font-size: 10px;
+        line-height: 1;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.75);
+        cursor: help;
+      }
+
+      .tooltip-bubble {
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 10px);
+        transform: translateX(-50%);
+        width: min(320px, 70vw);
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #1f2937;
+        color: #f8f0e0;
+        font-size: 12px;
+        line-height: 1.55;
+        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.16s ease;
+        text-transform: none;
+        letter-spacing: normal;
+        z-index: 10;
+      }
+
+      .dashboard-table .tooltip-bubble {
+        left: 0;
+        top: calc(100% + 10px);
+        bottom: auto;
+        transform: none;
+        width: min(320px, 55vw);
+        z-index: 30;
+      }
+
+      .tooltip-wrap:hover .tooltip-bubble,
+      .tooltip-wrap:focus-within .tooltip-bubble {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .table-wrap {
+        position: relative;
+        overflow-x: auto;
+        overflow-y: visible;
+      }
+
+      table.dashboard-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      .dashboard-table th {
+        text-align: left;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        padding: 12px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .dashboard-table td {
+        padding: 14px 10px;
+        border-bottom: 1px solid rgba(57, 68, 82, 0.08);
+        vertical-align: top;
+        font-size: 14px;
+        color: var(--ink);
+      }
+
+      .pending-note {
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      @media (max-width: 980px) {
+        .hero-grid,
+        .story-grid,
+        .charts {
+          grid-template-columns: 1fr;
+        }
+
+        h1 {
+          font-size: clamp(42px, 14vw, 72px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="grain"></div>
+    <main class="page">
+      <section class="hero">
+        <p class="eyebrow">Portfolio Research Artifact</p>
+        <h1>Crypto AI Dashboard</h1>
+        <div class="hero-grid">
+          <p>
+            A traction-first view of the AI-crypto market, built to separate durable product quality
+            from wrapper exposure, venture backing, and narrative heat. This page is exported directly
+            from the same dataset that powers the research notebook and scoring model.
+          </p>
+          <p class="hero-note">
+            Snapshot date: April 21, 2026. Universe: 15 scored projects across Infrastructure, Models,
+            and Applications.
+          </p>
+        </div>
+      </section>
+
+      <section class="metrics">
+        
+        <article class="metric-card">
+          <p class="metric-label">Universe</p>
+          <h3 class="metric-value">15</h3>
+          <p class="metric-note">Scored AI-crypto projects</p>
+        </article>
+        
+
+        <article class="metric-card">
+          <p class="metric-label">Top Project</p>
+          <h3 class="metric-value">TAO (88)</h3>
+          <p class="metric-note">Bittensor</p>
+        </article>
+        
+
+        <article class="metric-card">
+          <p class="metric-label">Average Score</p>
+          <h3 class="metric-value">72.3</h3>
+          <p class="metric-note">Current dashboard average</p>
+        </article>
+        
+
+        <article class="metric-card">
+          <p class="metric-label">Strongest Layer</p>
+          <h3 class="metric-value">Models</h3>
+          <p class="metric-note">Avg score 75.3</p>
+        </article>
+        
+
+        <article class="metric-card">
+          <p class="metric-label">Public Wrappers</p>
+          <h3 class="metric-value">8</h3>
+          <p class="metric-note">Trust / ETP / ETF inclusion</p>
+        </article>
+        
+      </section>
+
+      <section class="story-grid">
+        <article class="section">
+          <p class="eyebrow">Objective</p>
+          <p>
+            AI-crypto is one of the noisiest narrative zones in digital assets. This framework applies a
+            disciplined, research-led lens to the AI-crypto market by scoring visible traction first and
+            then assessing capital backing, wrapper exposure, and market relevance as secondary overlays.
+          </p>
+          
+    <ul class="criteria-list">
+      <li>Usage proxy and evidence of live demand</li>
+      <li>Economic quality and monetisation credibility</li>
+      <li>Token necessity within the product or network</li>
+      <li>Market structure and investability</li>
+      <li>Execution credibility, shipping cadence, and product maturity</li>
+    </ul>
+    <p class="score-example">
+      <strong>Example:</strong> A score of <strong>70</strong> suggests a project with credible traction and a defendable use case,
+      but still with clear limitations in either monetisation, market structure, or execution depth relative to the strongest names in the universe.
+    </p>
+    
+        </article>
+
+        <article class="section">
+          <p class="eyebrow">Current Read</p>
+          <h2>Key Insights</h2>
+          <ul>
+            <li>Highest-conviction names are still infrastructure-heavy: TAO, RENDER, GRT, AKT.</li>
+<li>The dashboard keeps wrapper exposure separate from the score, and that matters: SXT, ASI, IP show why packaging alone should not dominate the ranking.</li>
+<li>Infrastructure still outranks applications on average (71.7 vs 71.0), but application-layer names like VIRTUAL are now too central to exclude.</li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="charts">
+        <article class="chart-card">
+          <div class="chart-title">
+            <h3>Core Score by Project</h3>
+          </div>
+          
+    <div class="legend-stack">
+      <div class="legend-meta">AI Layer <span class="tooltip-wrap"><span class="info-icon" tabindex="0">i</span><span class="tooltip-bubble"><strong>Energy</strong>: power generation and access that enables AI compute.
+<br><strong>Chips</strong>: semiconductors and accelerators that process AI workloads.
+<br><strong>Infrastructure</strong>: compute, storage, networking, cloud, and data systems that run AI.
+<br><strong>Models</strong>: the intelligence layer where models are trained, tuned, and served.
+<br><strong>Applications</strong>: end-user products and workflows built on top of AI capabilities.
+<br><br><em>Source: Nvidia's Five Layer Cake</em></span></span></div>
+      <div class="legend-items">
+        <span class="legend-item"><span class="legend-swatch infrastructure"></span>Infrastructure</span>
+        <span class="legend-item"><span class="legend-swatch models"></span>Models</span>
+        <span class="legend-item"><span class="legend-swatch applications"></span>Applications</span>
+      </div>
+    </div>
+    
+          <div>                            <div id="b5ccf300-7753-41a8-a2f5-87a2041709ee" class="plotly-graph-div" style="height:720px; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("b5ccf300-7753-41a8-a2f5-87a2041709ee")) {                    Plotly.newPlot(                        "b5ccf300-7753-41a8-a2f5-87a2041709ee",                        [{"hovertemplate":"\u003cb\u003e%{y}\u003c\u002fb\u003e\u003cbr\u003eCore Score: %{x}\u003cextra\u003e\u003c\u002fextra\u003e","hovertext":["MASA","ATH","SXT","IO","NEAR","FIL","AKT","GRT","RENDER"],"legendgroup":"Infrastructure","marker":{"color":"#0f766e","pattern":{"shape":""}},"name":"Infrastructure","orientation":"h","showlegend":true,"text":{"dtype":"f8","bdata":"AAAAAAAATEAAAAAAAMBQQAAAAAAAwFBAAAAAAACAUUAAAAAAAIBSQAAAAAAAwFJAAAAAAABAU0AAAAAAAMBTQAAAAAAAAFRA"},"textposition":"outside","x":{"dtype":"i1","bdata":"OENDRkpLTU9Q"},"xaxis":"x","y":["MASA","ATH","SXT","IO","NEAR","FIL","AKT","GRT","RENDER"],"yaxis":"y","type":"bar"},{"hovertemplate":"\u003cb\u003e%{y}\u003c\u002fb\u003e\u003cbr\u003eCore Score: %{x}\u003cextra\u003e\u003c\u002fextra\u003e","hovertext":["ASI","VVV","TAO"],"legendgroup":"Models","marker":{"color":"#b45309","pattern":{"shape":""}},"name":"Models","orientation":"h","showlegend":true,"text":{"dtype":"f8","bdata":"AAAAAACAUEAAAAAAAABSQAAAAAAAAFZA"},"textposition":"outside","x":{"dtype":"i1","bdata":"QkhY"},"xaxis":"x","y":["ASI","VVV","TAO"],"yaxis":"y","type":"bar"},{"hovertemplate":"\u003cb\u003e%{y}\u003c\u002fb\u003e\u003cbr\u003eCore Score: %{x}\u003cextra\u003e\u003c\u002fextra\u003e","hovertext":["IP","OLAS","VIRTUAL"],"legendgroup":"Applications","marker":{"color":"#334155","pattern":{"shape":""}},"name":"Applications","orientation":"h","showlegend":true,"text":{"dtype":"f8","bdata":"AAAAAADAUEAAAAAAAEBRQAAAAAAAQFNA"},"textposition":"outside","x":{"dtype":"i1","bdata":"Q0VN"},"xaxis":"x","y":["IP","OLAS","VIRTUAL"],"yaxis":"y","type":"bar"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"title":{"text":"Core Score"}},"yaxis":{"anchor":"x","domain":[0.0,1.0],"title":{"text":""}},"legend":{"title":{"text":""},"tracegroupgap":0},"margin":{"t":60,"l":10,"r":20,"b":30},"barmode":"relative","font":{"family":"IBM Plex Sans, sans-serif","color":"#1f2937"},"height":720,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"#f5efe3","showlegend":false},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+        </article>
+        <article class="chart-card">
+          <div class="chart-title"><h3>Factor Score Heatmap</h3></div>
+          <div>                            <div id="ae1e3673-3f70-4ed8-b4c5-896cb6b7c537" class="plotly-graph-div" style="height:700px; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("ae1e3673-3f70-4ed8-b4c5-896cb6b7c537")) {                    Plotly.newPlot(                        "ae1e3673-3f70-4ed8-b4c5-896cb6b7c537",                        [{"coloraxis":"coloraxis","name":"0","texttemplate":"%{z}","x":["Heatmap Score","Economic Quality","Token Necessity","Market Structure","Execution Credibility"],"y":["TAO","AKT","RENDER","FIL","IO","ATH","GRT","SXT","MASA","VVV","OLAS","ASI","VIRTUAL","NEAR","IP"],"z":{"dtype":"i1","bdata":"BQQEBAUEBAQDBAQEBAQEBAMEBAQEAwQDBAMEAwMEBAQDBAUDAwQDBAMCAwIEAwQEAwQEAwQCBAMDAwQEBQMEAwQEAwMEBQMDBAME","shape":"15, 5"},"type":"heatmap","xaxis":"x","yaxis":"y","hovertemplate":"\u003cb\u003e%{y}\u003c\u002fb\u003e\u003cbr\u003e%{x}: %{z}\u003cextra\u003e\u003c\u002fextra\u003e"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"xaxis":{"anchor":"y","domain":[0.0,1.0]},"yaxis":{"anchor":"x","domain":[0.0,1.0],"autorange":"reversed","title":{"text":"symbol"}},"coloraxis":{"colorscale":[[0.0,"#fff8ef"],[0.3333333333333333,"#ead8bc"],[0.6666666666666666,"#c8a46b"],[1.0,"#8f5e25"]],"colorbar":{"title":{"text":"Score"}}},"margin":{"t":60,"l":10,"r":10,"b":20},"font":{"family":"IBM Plex Sans, sans-serif","color":"#1f2937"},"height":700,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"#f5efe3"},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+        </article>
+        <article class="chart-card">
+          <div class="chart-title"><h3>AI Layer Coverage vs Average Score</h3></div>
+          <div>                            <div id="bc4c3aa9-8c88-457d-994c-9b7dac79d756" class="plotly-graph-div" style="height:520px; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("bc4c3aa9-8c88-457d-994c-9b7dac79d756")) {                    Plotly.newPlot(                        "bc4c3aa9-8c88-457d-994c-9b7dac79d756",                        [{"hovertemplate":"\u003cb\u003e%{text}\u003c\u002fb\u003e\u003cbr\u003eProjects: %{x}\u003cbr\u003eAverage Core Score: %{y:.1f}\u003cextra\u003e\u003c\u002fextra\u003e","legendgroup":"Models","marker":{"color":"#0f766e","size":{"dtype":"i1","bdata":"Aw=="},"sizemode":"area","sizeref":0.0225,"symbol":"circle"},"mode":"markers+text","name":"Models","orientation":"v","showlegend":true,"text":["Models"],"x":{"dtype":"i1","bdata":"Aw=="},"xaxis":"x","y":{"dtype":"f8","bdata":"VVVVVVXVUkA="},"yaxis":"y","type":"scatter","textposition":"top center"},{"hovertemplate":"\u003cb\u003e%{text}\u003c\u002fb\u003e\u003cbr\u003eProjects: %{x}\u003cbr\u003eAverage Core Score: %{y:.1f}\u003cextra\u003e\u003c\u002fextra\u003e","legendgroup":"Infrastructure","marker":{"color":"#b45309","size":{"dtype":"i1","bdata":"CQ=="},"sizemode":"area","sizeref":0.0225,"symbol":"circle"},"mode":"markers+text","name":"Infrastructure","orientation":"v","showlegend":true,"text":["Infrastructure"],"x":{"dtype":"i1","bdata":"CQ=="},"xaxis":"x","y":{"dtype":"f8","bdata":"q6qqqqrqUUA="},"yaxis":"y","type":"scatter","textposition":"top center"},{"hovertemplate":"\u003cb\u003e%{text}\u003c\u002fb\u003e\u003cbr\u003eProjects: %{x}\u003cbr\u003eAverage Core Score: %{y:.1f}\u003cextra\u003e\u003c\u002fextra\u003e","legendgroup":"Applications","marker":{"color":"#334155","size":{"dtype":"i1","bdata":"Aw=="},"sizemode":"area","sizeref":0.0225,"symbol":"circle"},"mode":"markers+text","name":"Applications","orientation":"v","showlegend":true,"text":["Applications"],"x":{"dtype":"i1","bdata":"Aw=="},"xaxis":"x","y":{"dtype":"f8","bdata":"AAAAAADAUUA="},"yaxis":"y","type":"scatter","textposition":"top center"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"title":{"text":"Projects in Layer"}},"yaxis":{"anchor":"x","domain":[0.0,1.0],"title":{"text":"Average Core Score"}},"legend":{"title":{"text":"primary_ai_layer"},"tracegroupgap":0,"itemsizing":"constant"},"margin":{"t":60,"l":10,"r":10,"b":30},"font":{"family":"IBM Plex Sans, sans-serif","color":"#1f2937"},"height":520,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"#f5efe3","showlegend":false},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+        </article>
+        <article class="chart-card">
+          <div class="chart-title"><h3>Backing Overlay: Structure vs Score</h3></div>
+          <div>                            <div id="a3eafff6-53ca-40b0-ade0-59f38843185e" class="plotly-graph-div" style="height:560px; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("a3eafff6-53ca-40b0-ade0-59f38843185e")) {                    Plotly.newPlot(                        "a3eafff6-53ca-40b0-ade0-59f38843185e",                        [{"customdata":[["Models"],["Models"]],"hovertemplate":"\u003cb\u003e%{hovertext}\u003c\u002fb\u003e\u003cbr\u003eMarket Structure Score: %{x}\u003cbr\u003eCore Score: %{y}\u003cextra\u003e\u003c\u002fextra\u003e","hovertext":["TAO","ASI"],"legendgroup":"True, Models","marker":{"color":"#0f766e","size":{"dtype":"i1","bdata":"BQQ="},"sizemode":"area","sizeref":0.0125,"symbol":"circle"},"mode":"markers","name":"True, Models","orientation":"v","showlegend":true,"x":{"dtype":"i1","bdata":"BAQ="},"xaxis":"x","y":{"dtype":"i1","bdata":"WEI="},"yaxis":"y","type":"scatter"},{"customdata":[["Infrastructure"],["Infrastructure"],["Infrastructure"],["Infrastructure"],["Infrastructure"]],"hovertemplate":"\u003cb\u003e%{hovertext}\u003c\u002fb\u003e\u003cbr\u003eMarket Structure Score: %{x}\u003cbr\u003eCore Score: %{y}\u003cextra\u003e\u003c\u002fextra\u003e","hovertext":["RENDER","FIL","GRT","SXT","NEAR"],"legendgroup":"True, Infrastructure","marker":{"color":"#0f766e","size":{"dtype":"i1","bdata":"BAQFBAU="},"sizemode":"area","sizeref":0.0125,"symbol":"diamond"},"mode":"markers","name":"True, Infrastructure","orientation":"v","showlegend":true,"x":{"dtype":"i1","bdata":"BAQEAwQ="},"xaxis":"x","y":{"dtype":"i1","bdata":"UEtPQ0o="},"yaxis":"y","type":"scatter"},{"customdata":[["Applications"]],"hovertemplate":"\u003cb\u003e%{hovertext}\u003c\u002fb\u003e\u003cbr\u003eMarket Structure Score: %{x}\u003cbr\u003eCore Score: %{y}\u003cextra\u003e\u003c\u002fextra\u003e","hovertext":["IP"],"legendgroup":"True, Applications","marker":{"color":"#0f766e","size":{"dtype":"i1","bdata":"BA=="},"sizemode":"area","sizeref":0.0125,"symbol":"square"},"mode":"markers","name":"True, Applications","orientation":"v","showlegend":true,"x":{"dtype":"i1","bdata":"Aw=="},"xaxis":"x","y":{"dtype":"i1","bdata":"Qw=="},"yaxis":"y","type":"scatter"},{"customdata":[["Models"]],"hovertemplate":"\u003cb\u003e%{hovertext}\u003c\u002fb\u003e\u003cbr\u003eMarket Structure Score: %{x}\u003cbr\u003eCore Score: %{y}\u003cextra\u003e\u003c\u002fextra\u003e","hovertext":["VVV"],"legendgroup":"False, Models","marker":{"color":"#d97706","size":{"dtype":"i1","bdata":"BA=="},"sizemode":"area","sizeref":0.0125,"symbol":"circle"},"mode":"markers","name":"False, Models","orientation":"v","showlegend":true,"x":{"dtype":"i1","bdata":"Aw=="},"xaxis":"x","y":{"dtype":"i1","bdata":"SA=="},"yaxis":"y","type":"scatter"},{"customdata":[["Infrastructure"],["Infrastructure"],["Infrastructure"],["Infrastructure"]],"hovertemplate":"\u003cb\u003e%{hovertext}\u003c\u002fb\u003e\u003cbr\u003eMarket Structure Score: %{x}\u003cbr\u003eCore Score: %{y}\u003cextra\u003e\u003c\u002fextra\u003e","hovertext":["AKT","IO","ATH","MASA"],"legendgroup":"False, Infrastructure","marker":{"color":"#d97706","size":{"dtype":"i1","bdata":"BAQEBA=="},"sizemode":"area","sizeref":0.0125,"symbol":"diamond"},"mode":"markers","name":"False, Infrastructure","orientation":"v","showlegend":true,"x":{"dtype":"i1","bdata":"AwMDAg=="},"xaxis":"x","y":{"dtype":"i1","bdata":"TUZDOA=="},"yaxis":"y","type":"scatter"},{"customdata":[["Applications"],["Applications"]],"hovertemplate":"\u003cb\u003e%{hovertext}\u003c\u002fb\u003e\u003cbr\u003eMarket Structure Score: %{x}\u003cbr\u003eCore Score: %{y}\u003cextra\u003e\u003c\u002fextra\u003e","hovertext":["OLAS","VIRTUAL"],"legendgroup":"False, Applications","marker":{"color":"#d97706","size":{"dtype":"i1","bdata":"BAQ="},"sizemode":"area","sizeref":0.0125,"symbol":"square"},"mode":"markers","name":"False, Applications","orientation":"v","showlegend":true,"x":{"dtype":"i1","bdata":"AgM="},"xaxis":"x","y":{"dtype":"i1","bdata":"RU0="},"yaxis":"y","type":"scatter"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"title":{"text":"Market Structure Score"}},"yaxis":{"anchor":"x","domain":[0.0,1.0],"title":{"text":"Core Score"}},"legend":{"title":{"text":"Public Wrapper"},"tracegroupgap":0,"itemsizing":"constant"},"margin":{"t":60,"l":10,"r":10,"b":30},"font":{"family":"IBM Plex Sans, sans-serif","color":"#1f2937"},"height":560,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"#f5efe3"},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+        </article>
+      </section>
+
+      <section class="section">
+        <p class="eyebrow">Scored Universe</p>
+        <h2>Crypto AI</h2>
+        <div class="table-wrap">
+          
+    <table class="dashboard-table">
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Ticker</th>
+          <th>AI Layer <span class="tooltip-wrap"><span class="info-icon" tabindex="0">i</span><span class="tooltip-bubble"><strong>Energy</strong>: power generation and access that enables AI compute.
+<br><strong>Chips</strong>: semiconductors and accelerators that process AI workloads.
+<br><strong>Infrastructure</strong>: compute, storage, networking, cloud, and data systems that run AI.
+<br><strong>Models</strong>: the intelligence layer where models are trained, tuned, and served.
+<br><strong>Applications</strong>: end-user products and workflows built on top of AI capabilities.
+<br><br><em>Source: Nvidia's Five Layer Cake</em></span></span></th>
+          <th>Core Score</th>
+          <th>Main Strength</th>
+          <th>Main Concern</th>
+          <th>Wrapper <span class="tooltip-wrap"><span class="info-icon" tabindex="0">i</span><span class="tooltip-bubble">Wrapper refers to listed market vehicles such as Exchange Traded Products (ETPs),
+Exchange Traded Funds (ETFs), and Exchange Traded Notes (ETNs) that provide public exposure
+to an underlying token or basket.</span></span></th>
+        </tr>
+      </thead>
+      <tbody>
+        
+            <tr>
+              <td>Bittensor</td>
+              <td>TAO</td>
+              <td>Models</td>
+              <td>88</td>
+              <td>Clear AI-native network identity with strong ecosystem positioning and formal product wrappers</td>
+              <td>Protocol-level monetization remains harder to normalize than traditional fee-heavy networks</td>
+              <td>Grayscale Bittensor Trust; Grayscale Decentralized AI Fund</td>
+            </tr>
+            
+            <tr>
+              <td>Render Network</td>
+              <td>RENDER</td>
+              <td>Infrastructure</td>
+              <td>80</td>
+              <td>Long-running compute network with a strong creative and generative-AI use case story</td>
+              <td>Still partly tethered to narrative around GPU demand rather than clean protocol-economics disclosure</td>
+              <td>Grayscale Decentralized AI Fund</td>
+            </tr>
+            
+            <tr>
+              <td>The Graph</td>
+              <td>GRT</td>
+              <td>Infrastructure</td>
+              <td>79</td>
+              <td>Among the clearest examples of AI-adjacent crypto infrastructure with public data, AI tooling, and multi-year execution</td>
+              <td>Token role is useful but less intuitively AI-native than compute-first names</td>
+              <td>Grayscale Decentralized AI Fund</td>
+            </tr>
+            
+            <tr>
+              <td>Akash Network</td>
+              <td>AKT</td>
+              <td>Infrastructure</td>
+              <td>77</td>
+              <td>Real compute marketplace with explicit AI workload positioning and visible GPU supply narrative</td>
+              <td>Wrapper and institutional distribution are still lighter than better-packaged peers</td>
+              <td>&mdash;</td>
+            </tr>
+            
+            <tr>
+              <td>Virtuals Protocol</td>
+              <td>VIRTUAL</td>
+              <td>Applications</td>
+              <td>77</td>
+              <td>One of the clearest application-layer winners in onchain agents, with strong builder mindshare and visible ecosystem activity</td>
+              <td>Revenue durability and narrative sensitivity remain major concerns after the post-peak fee collapse</td>
+              <td>&mdash;</td>
+            </tr>
+            
+            <tr>
+              <td>Filecoin</td>
+              <td>FIL</td>
+              <td>Infrastructure</td>
+              <td>75</td>
+              <td>Still one of the clearest decentralized storage and data-economy primitives linked to AI workloads</td>
+              <td>AI-specific demand capture is less direct than for compute-first peers</td>
+              <td>Grayscale Decentralized AI Fund</td>
+            </tr>
+            
+            <tr>
+              <td>NEAR</td>
+              <td>NEAR</td>
+              <td>Infrastructure</td>
+              <td>74</td>
+              <td>NEAR AI is shipping concrete private and verifiable AI products rather than relying only on theme fit</td>
+              <td>The token still captures a broad chain thesis, so the AI-specific exposure is less pure than specialized networks</td>
+              <td>Grayscale Near Trust; Grayscale Decentralized AI Fund</td>
+            </tr>
+            
+            <tr>
+              <td>Venice</td>
+              <td>VVV</td>
+              <td>Models</td>
+              <td>72</td>
+              <td>One of the clearest tokenized inference products with explicit agent-oriented API design</td>
+              <td>Public traction is easier to describe through product design than through standardized usage disclosures</td>
+              <td>&mdash;</td>
+            </tr>
+            
+            <tr>
+              <td>io.net</td>
+              <td>IO</td>
+              <td>Infrastructure</td>
+              <td>70</td>
+              <td>Product surfaces real cluster and compute-hour metrics and speaks directly to AI deployment buyers</td>
+              <td>Still earlier in proving durable economics and market structure than more established infra names</td>
+              <td>&mdash;</td>
+            </tr>
+            
+            <tr>
+              <td>Olas</td>
+              <td>OLAS</td>
+              <td>Applications</td>
+              <td>69</td>
+              <td>One of the few agent-focused crypto projects with both fresh funding and explicit transaction history claims</td>
+              <td>Market structure and long-run economic durability remain less mature than top infra names</td>
+              <td>&mdash;</td>
+            </tr>
+            
+            <tr>
+              <td>Aethir</td>
+              <td>ATH</td>
+              <td>Infrastructure</td>
+              <td>67</td>
+              <td>Strong GPU supply and ecosystem-fund narrative tied to AI and gaming demand</td>
+              <td>Harder to judge normalized recurring demand versus ecosystem-subsidized growth</td>
+              <td>&mdash;</td>
+            </tr>
+            
+            <tr>
+              <td>Space and Time</td>
+              <td>SXT</td>
+              <td>Infrastructure</td>
+              <td>67</td>
+              <td>Clear institutional-style data story around ZK SQL, tokenized assets, reserves, and onchain finance</td>
+              <td>Still earlier in observable adoption than the highest-ranked infra names</td>
+              <td>Grayscale Space and Time Trust</td>
+            </tr>
+            
+            <tr>
+              <td>Story</td>
+              <td>IP</td>
+              <td>Applications</td>
+              <td>67</td>
+              <td>One of the clearest AI-era IP thesis projects, with programmable licensing directly tied to model-era data rights</td>
+              <td>Still proving that the strong AI-and-IP thesis can become repeatable adoption and economic throughput</td>
+              <td>Grayscale Story Trust; Grayscale Decentralized AI Fund</td>
+            </tr>
+            
+            <tr>
+              <td>Artificial Superintelligence Alliance</td>
+              <td>ASI</td>
+              <td>Models</td>
+              <td>66</td>
+              <td>Arguably the best-known packaged AI-crypto narrative with a live ETP and large ecosystem ambition</td>
+              <td>Packaging and narrative are ahead of what the current score treats as proven traction quality</td>
+              <td>21Shares AFET</td>
+            </tr>
+            
+            <tr>
+              <td>Masa</td>
+              <td>MASA</td>
+              <td>Infrastructure</td>
+              <td>56</td>
+              <td>Compelling fair-AI and real-time data pitch with visible builder, miner, and token interfaces</td>
+              <td>Backed and active, but current public evidence still trails stronger peers on durable economics and market structure</td>
+              <td>&mdash;</td>
+            </tr>
+            
+      </tbody>
+    </table>
+    
+        </div>
+        <p class="pending-note">Pending cleanup: reintroduce refined research-note links once the public-facing structure and copy are finalised.</p>
+      </section>
+    </main>
+  </body>
+</html>
